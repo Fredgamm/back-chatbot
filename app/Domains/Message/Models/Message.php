@@ -11,6 +11,14 @@ class Message extends Model
 {
     use HasFactory, HasUuids;
 
+    /**
+     * Keep bigint auto-increment primary key (id) and generate UUID on uuid column.
+     */
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
     // Rôles possibles d'un message
     const ROLE_USER      = 'user';
     const ROLE_ASSISTANT = 'assistant';

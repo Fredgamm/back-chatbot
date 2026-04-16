@@ -63,4 +63,9 @@ class AIClient
 
         return $response->embeddings[0]->embedding;
     }
+
+    public function isConfigured(): bool
+    {
+        return !empty(config('openai.api_key'));
+    }
 }

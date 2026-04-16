@@ -11,9 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->api(prepend: [
-            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
-        ]);
+        // Pas de Sanctum stateful global — les routes widget sont des APIs publiques.
+        // L'auth admin utilise les tokens Sanctum (Authorization: Bearer), pas les cookies.
 
         $middleware->alias([
             'auth.widget'              => \App\Http\Middleware\AuthenticateWidget::class,

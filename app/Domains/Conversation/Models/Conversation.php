@@ -15,6 +15,14 @@ class Conversation extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    /**
+     * Keep bigint auto-increment primary key (id) and generate UUID on uuid column.
+     */
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
     protected $fillable = [
         'bot_id',
         'site_id',

@@ -49,7 +49,7 @@ class MessageOrchestrator
         $chunks = $this->retriever->retrieve(
             query: $userContent,
             siteId: $conversation->site_id,
-            topK: $context->bot->setting->retrieval_top_k ?? 5,
+            topK: $context->bot->setting?->retrieval_top_k ?? 5,
         );
 
         // 5. Construire le payload pour OpenAI
@@ -61,7 +61,11 @@ class MessageOrchestrator
             intent: $intent,
         );
 
-        // 6. Appel OpenAI
+        // 6. Appel OpenAI (fallback si clé non configurée)
+        if (!$this->aiClient->isConfigured()) {
+            return $this->persistFallback($conversation, $userContent);
+        }
+
         $aiResponse = $this->aiClient->chat($payload, $context->bot->setting);
 
         // 7. Post-traitement
@@ -72,6 +76,21 @@ class MessageOrchestrator
 
         // 9. Persister les messages et les métadonnées
         return $this->persist($conversation, $userContent, $aiResponse, $chunks, $intent);
+    }
+
+    protected function persistFallback(Conversation $conversation, string $userContent): Message
+    {
+        $conversation->messages()->create([
+            'role'    => Message::ROLE_USER,
+            'content' => $userContent,
+            'status'  => 'received',
+        ]);
+
+        return $conversation->messages()->create([
+            'role'    => Message::ROLE_ASSISTANT,
+            'content' => 'Bonjour ! Je suis le chatbot. La clé OpenAI n\'est pas encore configurée — veuillez renseigner OPENAI_API_KEY dans le fichier .env pour activer les réponses IA.',
+            'status'  => 'sent',
+        ]);
     }
 
     protected function persist(
@@ -95,8 +114,8 @@ class MessageOrchestrator
             'status'            => 'sent',
             'intent_detected'   => $intent->name,
             'ai_model'          => $aiResponse->model,
-            'prompt_tokens'     => $aiResponse->usage->promptTokens,
-            'completion_tokens' => $aiResponse->usage->completionTokens,
+            'prompt_tokens'     => $aiResponse->promptTokens,
+            'completion_tokens' => $aiResponse->completionTokens,
             'latency_ms'        => $aiResponse->latencyMs,
         ]);
 

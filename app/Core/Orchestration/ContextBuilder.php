@@ -29,7 +29,7 @@ class ContextBuilder
      */
     public function build(Conversation $conversation): object
     {
-        $conversation->load(['bot.setting', 'bot.profile', 'site']);
+        $conversation->load(['bot.setting', 'site']);
 
         return (object) [
             'bot'            => $conversation->bot,
