@@ -49,7 +49,7 @@ class MessageOrchestrator
         $chunks = $this->retriever->retrieve(
             query: $userContent,
             siteId: $conversation->site_id,
-            topK: $context->bot->setting?->retrieval_top_k ?? 5,
+            topK: $context->bot->setting?->retrieval_top_k ?? 3,
         );
 
         // 5. Construire le payload pour OpenAI

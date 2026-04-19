@@ -4,6 +4,7 @@ use App\Http\Controllers\PublicApi\ConversationController;
 use App\Http\Controllers\PublicApi\MessageController;
 use App\Http\Controllers\PublicApi\LeadController;
 use App\Http\Controllers\PublicApi\BotController;
+use App\Http\Controllers\PublicApi\SupportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,3 +30,6 @@ Route::get('/conversations/{uuid}/messages', [MessageController::class, 'history
 
 // Capture de lead
 Route::post('/conversations/{uuid}/lead', [LeadController::class, 'capture']);
+
+// Escalade humain — ticket de support
+Route::post('/support', [SupportController::class, 'store']);

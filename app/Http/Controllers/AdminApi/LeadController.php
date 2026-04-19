@@ -2,47 +2,88 @@
 
 namespace App\Http\Controllers\AdminApi;
 
+use App\Domains\Bot\Models\Bot;
+use App\Domains\Lead\Models\Lead;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class LeadController
+class LeadController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        //
+        $query = Lead::with(['bot:id,name,uuid', 'conversation:id,uuid'])
+            ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->latest();
+
+        if ($request->filled('bot_id')) {
+            $botId = $this->resolveBotId((string) $request->input('bot_id'));
+            if ($botId) {
+                $query->where('bot_id', $botId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        return response()->json($query->paginate(50));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(Lead $lead): JsonResponse
     {
-        //
+        return response()->json([
+            'data' => $lead->load(['bot:id,name', 'conversation.messages']),
+        ]);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function update(Request $request, Lead $lead): JsonResponse
     {
-        //
+        $data = $request->validate([
+            'name'   => 'nullable|string|max:255',
+            'email'  => 'nullable|email',
+            'phone'  => 'nullable|string|max:30',
+            'meta'   => 'nullable|array',
+        ]);
+
+        $lead->update(array_filter($data, fn($v) => !is_null($v)));
+
+        return response()->json(['data' => $lead->fresh()]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function updateStatus(Request $request, Lead $lead): JsonResponse
     {
-        //
+        $data = $request->validate([
+            'status' => 'required|in:new,contacted,qualified,converted,lost',
+            'note'   => 'nullable|string',
+        ]);
+
+        $lead->update(['status' => $data['status']]);
+
+        return response()->json(['data' => $lead->fresh()]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Lead $lead): JsonResponse
     {
-        //
+        $lead->delete();
+
+        return response()->json(['message' => 'Lead supprime.']);
+    }
+
+    public function export(Request $request, Lead $lead): JsonResponse
+    {
+        return response()->json(['data' => $lead->load('conversation')]);
+    }
+
+    private function resolveBotId(string $rawBotId): ?int
+    {
+        $rawBotId = trim($rawBotId);
+        if ($rawBotId === '') {
+            return null;
+        }
+
+        if (ctype_digit($rawBotId)) {
+            return (int) $rawBotId;
+        }
+
+        return Bot::query()->where('uuid', $rawBotId)->value('id');
     }
 }

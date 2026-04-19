@@ -34,6 +34,11 @@ class Lead extends Model
         'exported_at' => 'datetime',
     ];
 
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
     const STATUS_NEW       = 'new';
     const STATUS_CONTACTED = 'contacted';
     const STATUS_QUALIFIED = 'qualified';

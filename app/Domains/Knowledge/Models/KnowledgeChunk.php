@@ -2,13 +2,13 @@
 
 namespace App\Domains\Knowledge\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class KnowledgeChunk extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory;
 
     protected $fillable = [
         'knowledge_document_id',
@@ -27,6 +27,15 @@ class KnowledgeChunk extends Model
         'chunk_index' => 'integer',
         'token_count' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $model): void {
+            if (empty($model->uuid)) {
+                $model->uuid = (string) Str::orderedUuid();
+            }
+        });
+    }
 
     public function document(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

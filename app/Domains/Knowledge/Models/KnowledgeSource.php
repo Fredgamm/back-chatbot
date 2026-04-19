@@ -39,6 +39,16 @@ class KnowledgeSource extends Model
         return $this->belongsTo(Site::class);
     }
 
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(KnowledgeDocument::class);

@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.widget'              => \App\Http\Middleware\AuthenticateWidget::class,
             'auth.internal'            => \App\Http\Middleware\AuthenticateInternal::class,
             'verify.webhook.signature' => \App\Http\Middleware\VerifyWebhookSignature::class,
-            'role'                     => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'admin'                    => \App\Http\Middleware\EnsureIsAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

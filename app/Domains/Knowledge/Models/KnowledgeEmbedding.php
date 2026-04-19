@@ -12,6 +12,7 @@ class KnowledgeEmbedding extends Model
     protected $fillable = [
         'knowledge_chunk_id',
         'embedding',
+        'embedding_json',
         'model',
         'dimensions',
         'generated_at',
@@ -19,6 +20,7 @@ class KnowledgeEmbedding extends Model
 
     protected $casts = [
         'embedding'    => 'array',
+        'embedding_json' => 'array',
         'dimensions'   => 'integer',
         'generated_at' => 'datetime',
     ];

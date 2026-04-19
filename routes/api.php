@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminApi\AuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,17 @@ use Illuminate\Support\Facades\Route;
 */
 
 // ─────────────────────────────────────────────
+// AUTH ADMIN — Pas de middleware auth:sanctum
+// ─────────────────────────────────────────────
+Route::prefix('v1/admin/auth')->group(function () {
+    Route::post('login', [AuthController::class, 'login']);
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me', [AuthController::class, 'me']);
+    });
+});
+
+// ─────────────────────────────────────────────
 // PUBLIC API — Widget WordPress
 // ─────────────────────────────────────────────
 Route::prefix('v1/widget')
@@ -26,7 +38,7 @@ Route::prefix('v1/widget')
 // ADMIN API — Panneau d'administration
 // ─────────────────────────────────────────────
 Route::prefix('v1/admin')
-    ->middleware(['auth:sanctum', 'throttle:admin', 'role:admin'])
+    ->middleware(['auth:sanctum', 'throttle:admin', 'admin'])
     ->group(base_path('routes/api/admin.php'));
 
 // ─────────────────────────────────────────────

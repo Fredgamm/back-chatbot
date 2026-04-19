@@ -24,8 +24,9 @@ class ChunkDocumentJob implements ShouldQueue
     public function handle(TextChunker $chunker): void
     {
         $document = KnowledgeDocument::findOrFail($this->documentId);
+        $document->chunks()->delete();
 
-        $chunks = $chunker->chunk($document->content_clean);
+        $chunks = $chunker->chunk($document->content_clean ?? $document->content_raw);
 
         foreach ($chunks as $index => $chunkContent) {
             $chunk = $document->chunks()->create([

@@ -18,6 +18,7 @@ class BotSetting extends Model
         'language',
         'allow_lead_capture',
         'allow_human_handoff',
+        'support_email',
         'retrieval_top_k',
         'retrieval_min_score',
         'extra',

@@ -15,6 +15,7 @@ class MessageResource extends JsonResource
             'content'          => $this->content,
             'status'           => $this->status,
             'intent_detected'  => $this->intent_detected,
+            'meta'             => $this->meta,
             'created_at'       => $this->created_at->toISOString(),
         ];
     }

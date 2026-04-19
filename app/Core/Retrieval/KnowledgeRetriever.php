@@ -3,18 +3,18 @@
 namespace App\Core\Retrieval;
 
 use App\Core\AI\AIClient;
-use App\Domains\Knowledge\Models\KnowledgeChunk;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
- * KnowledgeRetriever — Moteur de recherche sémantique (RAG)
+ * KnowledgeRetriever - Moteur de recherche semantique (RAG)
  *
- * Responsabilités :
- * - Générer l'embedding de la requête
+ * Responsabilites :
+ * - Generer l'embedding de la requete
  * - Chercher les chunks les plus proches via pgvector
- * - Filtrer par site, catégorie, langue
- * - Retourner les chunks ordonnés par pertinence
+ * - Fallback lexical quand le vectoriel est indisponible/vide
+ * - Filtrer par site et langue
  */
 class KnowledgeRetriever
 {
@@ -27,51 +27,126 @@ class KnowledgeRetriever
      */
     public function retrieve(
         string $query,
-        ?int   $siteId = null,
-        int    $topK = 5,
-        float  $minScore = 0.70,
+        ?int $siteId = null,
+        int $topK = 5,
+        float $minScore = 0.55,
         ?string $language = null,
     ): array {
-        // Pas de clé OpenAI → pas de recherche vectorielle
-        if (!$this->aiClient->isConfigured()) {
-            return [];
+        $results = [];
+
+        if ($this->aiClient->isConfigured() && Schema::hasColumn('knowledge_embeddings', 'embedding')) {
+            $results = $this->vectorSearch($query, $siteId, $topK, $minScore, $language);
         }
 
-        // 1. Générer l'embedding de la requête
-        $queryEmbedding = $this->aiClient->embed($query);
-        $vector = '[' . implode(',', $queryEmbedding) . ']';
+        if (empty($results)) {
+            $results = $this->lexicalSearch($query, $siteId, $topK, $language);
+        }
 
-        // 2. Recherche vectorielle via pgvector (cosine similarity)
-        // Si pgvector n'est pas installé, on retourne une liste vide (pas de RAG)
+        return $this->mapResults($results);
+    }
+
+    /**
+     * @return array<int, object>
+     */
+    protected function vectorSearch(
+        string $query,
+        ?int $siteId,
+        int $topK,
+        float $minScore,
+        ?string $language,
+    ): array {
         try {
-            $results = DB::select("
-                SELECT
-                    kc.id,
-                    kc.content_clean,
-                    kc.metadata,
-                    kc.knowledge_document_id,
-                    1 - (ke.embedding <=> ?) AS score
-                FROM knowledge_embeddings ke
-                JOIN knowledge_chunks kc ON kc.id = ke.knowledge_chunk_id
-                JOIN knowledge_documents kd ON kd.id = kc.knowledge_document_id
-                JOIN knowledge_sources ks ON ks.id = kd.knowledge_source_id
-                WHERE 1 = 1
-                " . ($siteId ? "AND ks.site_id = {$siteId}" : '') . "
-                " . ($language ? "AND kc.language = '{$language}'" : '') . "
-                HAVING (1 - (ke.embedding <=> ?)) >= {$minScore}
-                ORDER BY score DESC
-                LIMIT {$topK}
-            ", [$vector, $vector]);
-        } catch (\Exception $e) {
-            // pgvector non disponible — recherche sémantique désactivée
+            $queryEmbedding = $this->aiClient->embed($query);
+            $vector = '[' . implode(',', $queryEmbedding) . ']';
+
+            $rows = DB::table('knowledge_embeddings as ke')
+                ->join('knowledge_chunks as kc', 'kc.id', '=', 'ke.knowledge_chunk_id')
+                ->join('knowledge_documents as kd', 'kd.id', '=', 'kc.knowledge_document_id')
+                ->join('knowledge_sources as ks', 'ks.id', '=', 'kd.knowledge_source_id')
+                ->whereNull('kd.deleted_at')
+                ->whereNull('ks.deleted_at')
+                ->when($siteId, fn($q) => $q->where('ks.site_id', $siteId))
+                ->when($language, fn($q) => $q->where('kc.language', $language))
+                ->selectRaw(
+                    "kc.id, kc.content_clean, kc.metadata, kd.title as document_title, kd.meta as document_meta, (1 - (ke.embedding <=> ?::vector)) as score",
+                    [$vector]
+                )
+                ->whereRaw('(1 - (ke.embedding <=> ?::vector)) >= ?', [$vector, $minScore])
+                ->orderByDesc('score')
+                ->limit($topK)
+                ->get();
+
+            return $rows->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int, object>
+     */
+    protected function lexicalSearch(
+        string $query,
+        ?int $siteId,
+        int $topK,
+        ?string $language,
+    ): array {
+        $terms = collect(preg_split('/[\s,;:.!?()\[\]{}"\']+/', mb_strtolower($query)))
+            ->filter(fn($term) => mb_strlen($term) >= 3)
+            ->unique()
+            ->take(8)
+            ->values()
+            ->all();
+
+        if (empty($terms)) {
             return [];
         }
 
-        return collect($results)->map(fn($row) => new RetrievedChunk(
-            id:      $row->id,
-            content: $row->content_clean,
-            score:   round((float) $row->score, 4),
-            meta:    json_decode($row->metadata ?? '{}', true),
-        ))->all();
+        $rows = DB::table('knowledge_chunks as kc')
+            ->join('knowledge_documents as kd', 'kd.id', '=', 'kc.knowledge_document_id')
+            ->join('knowledge_sources as ks', 'ks.id', '=', 'kd.knowledge_source_id')
+            ->whereNull('kd.deleted_at')
+            ->whereNull('ks.deleted_at')
+            ->when($siteId, fn($q) => $q->where('ks.site_id', $siteId))
+            ->when($language, fn($q) => $q->where('kc.language', $language))
+            ->where(function ($q) use ($terms) {
+                foreach ($terms as $term) {
+                    $like = '%' . $term . '%';
+                    $q->orWhere('kc.content_clean', 'ILIKE', $like)
+                        ->orWhere('kd.title', 'ILIKE', $like);
+                }
+            })
+            ->selectRaw('kc.id, kc.content_clean, kc.metadata, kd.title as document_title, kd.meta as document_meta, 0.50 as score')
+            ->limit($topK)
+            ->get();
+
+        return $rows->all();
+    }
+
+    /**
+     * @param array<int, object> $rows
+     * @return array<RetrievedChunk>
+     */
+    protected function mapResults(array $rows): array
+    {
+        return Collection::make($rows)->map(function ($row) {
+            $chunkMeta = is_string($row->metadata ?? null)
+                ? json_decode($row->metadata, true)
+                : ($row->metadata ?? []);
+            $documentMeta = is_string($row->document_meta ?? null)
+                ? json_decode($row->document_meta, true)
+                : ($row->document_meta ?? []);
+
+            return new RetrievedChunk(
+                id: (int) $row->id,
+                content: (string) $row->content_clean,
+                score: round((float) ($row->score ?? 0), 4),
+                meta: array_merge(
+                    is_array($chunkMeta) ? $chunkMeta : [],
+                    is_array($documentMeta) ? $documentMeta : [],
+                    ['document_title' => $row->document_title ?? null],
+                ),
+            );
+        })->all();
     }
 }

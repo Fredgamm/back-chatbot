@@ -49,6 +49,16 @@ class Site extends Model
         return $this->hasMany(KnowledgeSource::class);
     }
 
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     public function pages(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(SitePage::class);

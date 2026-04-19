@@ -20,9 +20,9 @@ class AIClient
 {
     public function chat(AIPayload $payload, ?BotSetting $setting = null): AIResponse
     {
-        $model       = $setting?->ai_model ?? config('openai.default_model', 'gpt-4o');
-        $temperature = $setting?->temperature ?? 0.7;
-        $maxTokens   = $setting?->max_tokens ?? 2048;
+        $model       = $payload->model       ?? $setting?->ai_model    ?? config('openai.default_model', 'gpt-4o');
+        $temperature = $payload->temperature ?? $setting?->temperature  ?? 0.7;
+        $maxTokens   = $payload->maxTokens   ?? $setting?->max_tokens   ?? 700;
 
         $start = microtime(true);
 

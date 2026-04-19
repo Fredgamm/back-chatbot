@@ -27,6 +27,16 @@ class KnowledgeDocument extends Model
         'meta'              => 'array',
     ];
 
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     public function source(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(KnowledgeSource::class, 'knowledge_source_id');

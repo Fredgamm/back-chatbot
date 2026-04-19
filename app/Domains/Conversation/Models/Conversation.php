@@ -23,6 +23,11 @@ class Conversation extends Model
         return ['uuid'];
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     protected $fillable = [
         'bot_id',
         'site_id',

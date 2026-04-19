@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminApi\IntentController;
 use App\Http\Controllers\AdminApi\AnalyticsController;
 use App\Http\Controllers\AdminApi\IntegrationController;
 use App\Http\Controllers\AdminApi\UserController;
+use App\Http\Controllers\AdminApi\SupportTicketController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,23 +33,29 @@ Route::post('sites/{site}/scan', [SiteController::class, 'triggerScan']);
 Route::get('sites/{site}/sync-status', [SiteController::class, 'syncStatus']);
 Route::post('sites/{site}/sync', [SiteController::class, 'triggerSync']);
 
-// Base de connaissance
+// Base de connaissance — Sources
 Route::prefix('knowledge')->group(function () {
-    Route::apiResource('sources', KnowledgeController::class . '@Sources');
-    Route::apiResource('documents', KnowledgeController::class . '@Documents');
-    Route::apiResource('chunks', KnowledgeController::class . '@Chunks');
-    Route::post('documents/{document}/embed', [KnowledgeController::class, 'triggerEmbedding']);
+    Route::get('sources', [KnowledgeController::class, 'index']);
+    Route::post('sources', [KnowledgeController::class, 'store']);
+    Route::get('sources/{source}', [KnowledgeController::class, 'show']);
+    Route::put('sources/{source}', [KnowledgeController::class, 'update']);
+    Route::patch('sources/{source}', [KnowledgeController::class, 'update']);
+    Route::delete('sources/{source}', [KnowledgeController::class, 'destroy']);
+
+    // Documents
+    Route::post('documents', [KnowledgeController::class, 'storeDocument']);
+    Route::get('documents/{document}', [KnowledgeController::class, 'showDocument']);
+    Route::delete('documents/{document}', [KnowledgeController::class, 'destroyDocument']);
     Route::post('documents/{document}/chunk', [KnowledgeController::class, 'triggerChunking']);
+    Route::post('documents/{document}/embed', [KnowledgeController::class, 'triggerEmbedding']);
 });
 
 // Règles métier
 Route::apiResource('rules', RuleController::class);
-Route::apiResource('rule-groups', RuleController::class . '@Groups');
 Route::post('rules/{rule}/toggle', [RuleController::class, 'toggle']);
 
 // Intentions
 Route::apiResource('intents', IntentController::class);
-Route::apiResource('intent-patterns', IntentController::class . '@Patterns');
 
 // Conversations
 Route::get('conversations', [ConversationController::class, 'index']);
@@ -75,6 +82,10 @@ Route::prefix('analytics')->group(function () {
 // Intégrations
 Route::apiResource('integrations', IntegrationController::class);
 Route::post('integrations/{integration}/test', [IntegrationController::class, 'test']);
+
+// Tickets de support
+Route::get('support/stats', [SupportTicketController::class, 'stats']);
+Route::apiResource('support', SupportTicketController::class)->except(['store', 'create', 'edit']);
 
 // Utilisateurs admin
 Route::apiResource('users', UserController::class);

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class GenerateEmbeddingJob implements ShouldQueue
 {
@@ -26,6 +27,7 @@ class GenerateEmbeddingJob implements ShouldQueue
     public function handle(AIClient $aiClient): void
     {
         $chunk = KnowledgeChunk::findOrFail($this->chunkId);
+        $document = $chunk->document;
 
         if ($chunk->is_embedded) {
             return;
@@ -33,17 +35,29 @@ class GenerateEmbeddingJob implements ShouldQueue
 
         $embedding = $aiClient->embed($chunk->content_clean);
 
+        $payload = [
+            'model'        => config('openai.embedding_model'),
+            'dimensions'   => count($embedding),
+            'generated_at' => now(),
+        ];
+
+        if (Schema::hasColumn('knowledge_embeddings', 'embedding')) {
+            $payload['embedding'] = $embedding;
+        } else {
+            $payload['embedding_json'] = $embedding;
+        }
+
         KnowledgeEmbedding::updateOrCreate(
             ['knowledge_chunk_id' => $chunk->id],
-            [
-                'embedding'    => $embedding,
-                'model'        => config('openai.embedding_model'),
-                'dimensions'   => count($embedding),
-                'generated_at' => now(),
-            ]
+            $payload
         );
 
         $chunk->update(['is_embedded' => true]);
+
+        $hasPendingChunks = $document->chunks()->where('is_embedded', false)->exists();
+        if (!$hasPendingChunks) {
+            $document->update(['status' => 'embedded']);
+        }
     }
 
     public function failed(\Throwable $exception): void
