@@ -12,7 +12,7 @@ class EnsureIsAdmin
     {
         $user = $request->user();
 
-        if (!$user || !in_array($user->role, ['admin', 'super_admin'], true)) {
+        if (! $user || ! in_array($user->role, ['admin', 'super_admin', 'tenant'], true)) {
             return response()->json(['message' => 'Accès refusé.'], 403);
         }
 

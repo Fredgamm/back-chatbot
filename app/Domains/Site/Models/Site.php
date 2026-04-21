@@ -5,9 +5,12 @@ namespace App\Domains\Site\Models;
 use App\Domains\Bot\Models\Bot;
 use App\Domains\Conversation\Models\Conversation;
 use App\Domains\Knowledge\Models\KnowledgeSource;
+use App\Scopes\TenantScope;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Site extends Model
@@ -27,24 +30,31 @@ class Site extends Model
     ];
 
     protected $casts = [
-        'is_active'      => 'boolean',
+        'is_active' => 'boolean',
         'last_synced_at' => 'datetime',
-        'meta'           => 'array',
+        'meta' => 'array',
     ];
 
     protected $hidden = ['api_key', 'api_secret'];
 
-    public function bot(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::addGlobalScope(new TenantScope);
+    }
+
+    public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);
     }
 
-    public function conversations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);
     }
 
-    public function knowledgeSources(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function knowledgeSources(): HasMany
     {
         return $this->hasMany(KnowledgeSource::class);
     }
@@ -59,12 +69,12 @@ class Site extends Model
         return 'uuid';
     }
 
-    public function pages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function pages(): HasMany
     {
         return $this->hasMany(SitePage::class);
     }
 
-    public function syncs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function syncs(): HasMany
     {
         return $this->hasMany(SiteSync::class);
     }

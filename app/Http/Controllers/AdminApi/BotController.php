@@ -23,31 +23,38 @@ class BotController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name'                        => 'required|string|max:255',
-            'description'                 => 'nullable|string',
-            'tone'                        => 'nullable|string|max:100',
-            'welcome_message'             => 'nullable|string',
-            'fallback_message'            => 'nullable|string',
-            'setting.system_prompt'       => 'nullable|string',
-            'setting.ai_model'            => 'nullable|string',
-            'setting.temperature'         => 'nullable|numeric|min:0|max:2',
-            'setting.max_tokens'          => 'nullable|integer|min:100|max:8000',
-            'setting.language'            => 'nullable|string|max:10',
-            'setting.allow_lead_capture'  => 'nullable|boolean',
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'tone' => 'nullable|string|max:100',
+            'welcome_message' => 'nullable|string',
+            'fallback_message' => 'nullable|string',
+            'setting.system_prompt' => 'nullable|string',
+            'setting.ai_model' => 'nullable|string',
+            'setting.temperature' => 'nullable|numeric|min:0|max:2',
+            'setting.max_tokens' => 'nullable|integer|min:100|max:8000',
+            'setting.language' => 'nullable|string|max:10',
+            'setting.allow_lead_capture' => 'nullable|boolean',
             'setting.allow_human_handoff' => 'nullable|boolean',
-            'setting.retrieval_top_k'     => 'nullable|integer|min:1|max:20',
+            'setting.retrieval_top_k' => 'nullable|integer|min:1|max:20',
         ]);
 
-        $bot = Bot::create([
-            'uuid'             => Str::uuid(),
-            'name'             => $data['name'],
-            'slug'             => Str::slug($data['name']) . '-' . Str::random(4),
-            'description'      => $data['description'] ?? null,
-            'tone'             => $data['tone'] ?? 'professionnel',
-            'welcome_message'  => $data['welcome_message'] ?? null,
+        $botData = [
+            'uuid' => Str::uuid(),
+            'name' => $data['name'],
+            'slug' => Str::slug($data['name']).'-'.Str::random(4),
+            'description' => $data['description'] ?? null,
+            'tone' => $data['tone'] ?? 'professionnel',
+            'welcome_message' => $data['welcome_message'] ?? null,
             'fallback_message' => $data['fallback_message'] ?? null,
-            'is_active'        => true,
-        ]);
+            'is_active' => true,
+        ];
+
+        $user = $request->user();
+        if ($user && $user->isTenant()) {
+            $botData['user_id'] = $user->id;
+        }
+
+        $bot = Bot::create($botData);
 
         BotSetting::create(array_merge(
             ['bot_id' => $bot->id],
@@ -67,28 +74,28 @@ class BotController extends Controller
     public function update(Request $request, Bot $bot): JsonResponse
     {
         $data = $request->validate([
-            'name'                        => 'sometimes|string|max:255',
-            'description'                 => 'nullable|string',
-            'tone'                        => 'nullable|string|max:100',
-            'welcome_message'             => 'nullable|string',
-            'fallback_message'            => 'nullable|string',
-            'setting.system_prompt'       => 'nullable|string',
-            'setting.ai_model'            => 'nullable|string',
-            'setting.temperature'         => 'nullable|numeric|min:0|max:2',
-            'setting.max_tokens'          => 'nullable|integer|min:100|max:8000',
-            'setting.language'            => 'nullable|string|max:10',
-            'setting.allow_lead_capture'  => 'nullable|boolean',
+            'name' => 'sometimes|string|max:255',
+            'description' => 'nullable|string',
+            'tone' => 'nullable|string|max:100',
+            'welcome_message' => 'nullable|string',
+            'fallback_message' => 'nullable|string',
+            'setting.system_prompt' => 'nullable|string',
+            'setting.ai_model' => 'nullable|string',
+            'setting.temperature' => 'nullable|numeric|min:0|max:2',
+            'setting.max_tokens' => 'nullable|integer|min:100|max:8000',
+            'setting.language' => 'nullable|string|max:10',
+            'setting.allow_lead_capture' => 'nullable|boolean',
             'setting.allow_human_handoff' => 'nullable|boolean',
-            'setting.retrieval_top_k'     => 'nullable|integer|min:1|max:20',
+            'setting.retrieval_top_k' => 'nullable|integer|min:1|max:20',
         ]);
 
         $bot->fill(array_filter([
-            'name'             => $data['name'] ?? null,
-            'tone'             => $data['tone'] ?? null,
-            'welcome_message'  => $data['welcome_message'] ?? null,
+            'name' => $data['name'] ?? null,
+            'tone' => $data['tone'] ?? null,
+            'welcome_message' => $data['welcome_message'] ?? null,
             'fallback_message' => $data['fallback_message'] ?? null,
-            'description'      => $data['description'] ?? null,
-        ], fn($v) => !is_null($v)))->save();
+            'description' => $data['description'] ?? null,
+        ], fn ($v) => ! is_null($v)))->save();
 
         if ($request->has('setting')) {
             $bot->setting()->updateOrCreate(
@@ -127,9 +134,9 @@ class BotController extends Controller
             'data' => [
                 'conversations_total' => $bot->conversations()->count(),
                 'conversations_today' => $bot->conversations()->whereDate('created_at', today())->count(),
-                'messages_total'      => $bot->conversations()->withCount('messages')->get()->sum('messages_count'),
-                'leads_total'         => $bot->leads()->count(),
-                'knowledge_sources'   => $bot->knowledgeSources()->count(),
+                'messages_total' => $bot->conversations()->withCount('messages')->get()->sum('messages_count'),
+                'leads_total' => $bot->leads()->count(),
+                'knowledge_sources' => $bot->knowledgeSources()->count(),
             ],
         ]);
     }

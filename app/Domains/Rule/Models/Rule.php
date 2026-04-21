@@ -3,12 +3,23 @@
 namespace App\Domains\Rule\Models;
 
 use App\Domains\Bot\Models\Bot;
+use App\Scopes\TenantScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Rule extends Model
 {
     use HasFactory;
+
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::addGlobalScope(new TenantScope);
+    }
 
     protected $fillable = [
         'rule_group_id',
@@ -22,32 +33,32 @@ class Rule extends Model
     ];
 
     protected $casts = [
-        'is_active'  => 'boolean',
-        'priority'   => 'integer',
+        'is_active' => 'boolean',
+        'priority' => 'integer',
         'conditions' => 'array',
     ];
 
-    public function bot(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);
     }
 
-    public function group(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function group(): BelongsTo
     {
         return $this->belongsTo(RuleGroup::class, 'rule_group_id');
     }
 
-    public function ruleConditions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function ruleConditions(): HasMany
     {
         return $this->hasMany(RuleCondition::class);
     }
 
-    public function ruleActions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function ruleActions(): HasMany
     {
         return $this->hasMany(RuleAction::class);
     }
 
-    public function scopeActive(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    public function scopeActive(Builder $q): Builder
     {
         return $q->where('is_active', true)->orderByDesc('priority');
     }

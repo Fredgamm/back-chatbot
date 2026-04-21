@@ -4,9 +4,12 @@ namespace App\Domains\Knowledge\Models;
 
 use App\Domains\Bot\Models\Bot;
 use App\Domains\Site\Models\Site;
+use App\Scopes\TenantScope;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class KnowledgeSource extends Model
@@ -26,15 +29,22 @@ class KnowledgeSource extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
-        'meta'      => 'array',
+        'meta' => 'array',
     ];
 
-    public function bot(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::addGlobalScope(new TenantScope);
+    }
+
+    public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);
     }
 
-    public function site(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
     }
@@ -49,7 +59,7 @@ class KnowledgeSource extends Model
         return 'uuid';
     }
 
-    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function documents(): HasMany
     {
         return $this->hasMany(KnowledgeDocument::class);
     }
