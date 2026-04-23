@@ -13,7 +13,8 @@ class BotController extends Controller
 {
     public function index(): JsonResponse
     {
-        $bots = Bot::with('setting')
+        $bots = Bot::where('user_id', auth()->id())
+            ->with('setting')
             ->withCount(['conversations', 'knowledgeSources', 'leads'])
             ->get();
 
@@ -39,7 +40,7 @@ class BotController extends Controller
         ]);
 
         $bot = Bot::create([
-            'uuid'             => Str::uuid(),
+            'user_id'          => auth()->id(),
             'name'             => $data['name'],
             'slug'             => Str::slug($data['name']) . '-' . Str::random(4),
             'description'      => $data['description'] ?? null,
@@ -59,6 +60,8 @@ class BotController extends Controller
 
     public function show(Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         return response()->json([
             'data' => $bot->load(['setting', 'sites', 'knowledgeSources']),
         ]);
@@ -66,6 +69,8 @@ class BotController extends Controller
 
     public function update(Request $request, Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         $data = $request->validate([
             'name'                        => 'sometimes|string|max:255',
             'description'                 => 'nullable|string',
@@ -102,6 +107,8 @@ class BotController extends Controller
 
     public function destroy(Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         $bot->delete();
 
         return response()->json(['message' => 'Bot supprimé.']);
@@ -109,6 +116,8 @@ class BotController extends Controller
 
     public function activate(Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         $bot->update(['is_active' => true]);
 
         return response()->json(['data' => $bot]);
@@ -116,6 +125,8 @@ class BotController extends Controller
 
     public function deactivate(Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         $bot->update(['is_active' => false]);
 
         return response()->json(['data' => $bot]);
@@ -123,6 +134,8 @@ class BotController extends Controller
 
     public function stats(Bot $bot): JsonResponse
     {
+        $this->authorizeBot($bot);
+
         return response()->json([
             'data' => [
                 'conversations_total' => $bot->conversations()->count(),
@@ -132,5 +145,12 @@ class BotController extends Controller
                 'knowledge_sources'   => $bot->knowledgeSources()->count(),
             ],
         ]);
+    }
+
+    private function authorizeBot(Bot $bot): void
+    {
+        if ($bot->user_id !== null && $bot->user_id !== auth()->id()) {
+            abort(403, 'Accès non autorisé.');
+        }
     }
 }

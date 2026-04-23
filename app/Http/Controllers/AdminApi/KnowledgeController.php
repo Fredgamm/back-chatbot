@@ -16,6 +16,14 @@ use Illuminate\Support\Str;
 
 class KnowledgeController extends Controller
 {
+    private function authorizeSource(KnowledgeSource $source): void
+    {
+        $bot = $source->bot;
+        if ($bot && $bot->user_id !== null && $bot->user_id !== auth()->id()) {
+            abort(403, 'Accès non autorisé.');
+        }
+    }
+
     private function resolveBotId(string|int|null $botInput): ?int
     {
         if ($botInput === null || $botInput === '') {
@@ -37,6 +45,7 @@ class KnowledgeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = KnowledgeSource::with(['bot:id,name,uuid'])
+            ->whereHas('bot', fn($q) => $q->where('user_id', auth()->id()))
             ->withCount([
                 'documents',
                 'documents as documents_pending_count' => fn($q) => $q->where('status', 'pending'),
@@ -103,6 +112,11 @@ class KnowledgeController extends Controller
             return response()->json(['message' => 'bot_id invalide (id numerique ou uuid attendu).'], 422);
         }
 
+        $bot = Bot::where('id', $resolvedBotId)->where('user_id', auth()->id())->first();
+        if (!$bot) {
+            abort(403, 'Accès non autorisé.');
+        }
+
         $source = KnowledgeSource::create([
             'uuid'        => Str::uuid(),
             'bot_id'      => $resolvedBotId,
@@ -119,6 +133,8 @@ class KnowledgeController extends Controller
 
     public function show(KnowledgeSource $source): JsonResponse
     {
+        $this->authorizeSource($source);
+
         return response()->json([
             'data' => $source->load(['documents' => fn($q) => $q->select('id', 'knowledge_source_id', 'title', 'status', 'language', 'created_at')]),
         ]);
@@ -126,6 +142,8 @@ class KnowledgeController extends Controller
 
     public function update(Request $request, KnowledgeSource $source): JsonResponse
     {
+        $this->authorizeSource($source);
+
         $data = $request->validate([
             'name'      => 'sometimes|string|max:255',
             'is_active' => 'nullable|boolean',
@@ -138,6 +156,8 @@ class KnowledgeController extends Controller
 
     public function destroy(KnowledgeSource $source): JsonResponse
     {
+        $this->authorizeSource($source);
+
         $source->delete();
 
         return response()->json(['message' => 'Source supprimee.']);

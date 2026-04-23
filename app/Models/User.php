@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\Bot\Models\Bot;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -19,4 +20,9 @@ class User extends Authenticatable
         'last_login_at' => 'datetime',
         'password'      => 'hashed',
     ];
+
+    public function bots(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Bot::class);
+    }
 }

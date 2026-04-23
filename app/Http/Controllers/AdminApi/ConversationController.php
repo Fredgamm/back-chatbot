@@ -13,6 +13,7 @@ class ConversationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Conversation::with(['bot:id,name,uuid', 'site:id,url,name'])
+            ->whereHas('bot', fn($q) => $q->where('user_id', auth()->id()))
             ->when($request->site_id, fn($q) => $q->where('site_id', $request->site_id))
             ->withCount('messages')
             ->latest();
@@ -31,6 +32,8 @@ class ConversationController extends Controller
 
     public function show(Conversation $conversation): JsonResponse
     {
+        $this->authorizeConversation($conversation);
+
         return response()->json([
             'data' => $conversation->load(['bot:id,name,uuid', 'site:id,url,name', 'messages', 'lead']),
         ]);
@@ -38,6 +41,8 @@ class ConversationController extends Controller
 
     public function messages(Conversation $conversation): JsonResponse
     {
+        $this->authorizeConversation($conversation);
+
         return response()->json([
             'data' => $conversation->messages()->orderBy('created_at')->get(),
         ]);
@@ -45,9 +50,19 @@ class ConversationController extends Controller
 
     public function destroy(Conversation $conversation): JsonResponse
     {
+        $this->authorizeConversation($conversation);
+
         $conversation->delete();
 
         return response()->json(['message' => 'Conversation supprimee.']);
+    }
+
+    private function authorizeConversation(Conversation $conversation): void
+    {
+        $bot = $conversation->bot;
+        if ($bot && $bot->user_id !== null && $bot->user_id !== auth()->id()) {
+            abort(403, 'Accès non autorisé.');
+        }
     }
 
     private function resolveBotId(string $rawBotId): ?int

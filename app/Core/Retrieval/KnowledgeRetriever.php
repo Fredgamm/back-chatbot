@@ -102,6 +102,16 @@ class KnowledgeRetriever
             return [];
         }
 
+        $scoreParts = [];
+        $scoreBindings = [];
+        foreach ($terms as $term) {
+            $like = '%' . $term . '%';
+            $scoreParts[] = '(CASE WHEN kd.title ILIKE ? THEN 2 ELSE 0 END + CASE WHEN kc.content_clean ILIKE ? THEN 1 ELSE 0 END)';
+            $scoreBindings[] = $like;
+            $scoreBindings[] = $like;
+        }
+        $scoreExpr = implode(' + ', $scoreParts);
+
         $rows = DB::table('knowledge_chunks as kc')
             ->join('knowledge_documents as kd', 'kd.id', '=', 'kc.knowledge_document_id')
             ->join('knowledge_sources as ks', 'ks.id', '=', 'kd.knowledge_source_id')
@@ -116,7 +126,12 @@ class KnowledgeRetriever
                         ->orWhere('kd.title', 'ILIKE', $like);
                 }
             })
-            ->selectRaw('kc.id, kc.content_clean, kc.metadata, kd.title as document_title, kd.meta as document_meta, 0.50 as score')
+            ->selectRaw(
+                "kc.id, kc.content_clean, kc.metadata, kd.title as document_title, kd.meta as document_meta, ({$scoreExpr} + 0.5) as score",
+                $scoreBindings
+            )
+            ->orderByDesc('score')
+            ->orderBy('kc.id')
             ->limit($topK)
             ->get();
 

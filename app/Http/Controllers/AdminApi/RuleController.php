@@ -12,7 +12,10 @@ class RuleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Rule::query()->with(['ruleConditions', 'ruleActions']);
+        $query = Rule::query()
+            ->with(['ruleConditions', 'ruleActions'])
+            ->whereHas('bot', fn($q) => $q->where('user_id', auth()->id()));
+
         if ($request->filled('bot_id')) {
             $botId = $this->resolveBotId((string) $request->input('bot_id'));
             if ($botId) {
@@ -45,6 +48,11 @@ class RuleController extends Controller
             abort(404, 'Bot introuvable.');
         }
 
+        $bot = Bot::where('id', $botId)->where('user_id', auth()->id())->first();
+        if (!$bot) {
+            abort(403, 'Accès non autorisé.');
+        }
+
         $rule = Rule::create([
             'bot_id'      => $botId,
             'name'        => $data['name'],
@@ -62,11 +70,15 @@ class RuleController extends Controller
 
     public function show(Rule $rule): JsonResponse
     {
+        $this->authorizeRule($rule);
+
         return response()->json(['data' => $rule->load(['ruleConditions', 'ruleActions'])]);
     }
 
     public function update(Request $request, Rule $rule): JsonResponse
     {
+        $this->authorizeRule($rule);
+
         $data = $request->validate([
             'name'        => 'sometimes|string|max:255',
             'instruction' => 'sometimes|string',
@@ -83,6 +95,8 @@ class RuleController extends Controller
 
     public function destroy(Rule $rule): JsonResponse
     {
+        $this->authorizeRule($rule);
+
         $rule->delete();
 
         return response()->json(['message' => 'Règle supprimée.']);
@@ -90,6 +104,8 @@ class RuleController extends Controller
 
     public function toggle(Rule $rule): JsonResponse
     {
+        $this->authorizeRule($rule);
+
         $rule->update(['is_active' => !$rule->is_active]);
 
         return response()->json(['data' => $rule->fresh()->load(['ruleConditions', 'ruleActions'])]);
@@ -138,6 +154,14 @@ class RuleController extends Controller
                     'order'  => $action['order'] ?? $i,
                 ]);
             }
+        }
+    }
+
+    private function authorizeRule(Rule $rule): void
+    {
+        $bot = $rule->bot;
+        if ($bot && $bot->user_id !== null && $bot->user_id !== auth()->id()) {
+            abort(403, 'Accès non autorisé.');
         }
     }
 

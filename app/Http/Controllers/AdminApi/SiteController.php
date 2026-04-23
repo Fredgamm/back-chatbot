@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\AdminApi;
 
+use App\Domains\Bot\Models\Bot;
 use App\Domains\Site\Models\Site;
 use App\Http\Controllers\Controller;
 use App\Jobs\ScanSiteJob;
@@ -13,7 +14,9 @@ class SiteController extends Controller
 {
     public function index(): JsonResponse
     {
-        $sites = Site::withCount(['knowledgeSources', 'conversations'])->get();
+        $sites = Site::whereHas('bot', fn($q) => $q->where('user_id', auth()->id()))
+            ->withCount(['knowledgeSources', 'conversations'])
+            ->get();
 
         return response()->json(['data' => $sites]);
     }
@@ -27,8 +30,12 @@ class SiteController extends Controller
             'api_key' => 'nullable|string',
         ]);
 
+        $bot = Bot::where('id', $data['bot_id'])
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
         $site = Site::create([
-            'bot_id'    => $data['bot_id'],
+            'bot_id'    => $bot->id,
             'url'       => $data['url'],
             'name'      => $data['name'] ?? $data['url'],
             'api_key'   => $data['api_key'] ?? Str::random(40),
@@ -40,6 +47,8 @@ class SiteController extends Controller
 
     public function show(Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         return response()->json([
             'data' => $site->load(['bot', 'knowledgeSources']),
         ]);
@@ -47,6 +56,8 @@ class SiteController extends Controller
 
     public function update(Request $request, Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         $data = $request->validate([
             'url'       => 'sometimes|url|max:255',
             'name'      => 'nullable|string|max:255',
@@ -60,6 +71,8 @@ class SiteController extends Controller
 
     public function destroy(Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         $site->delete();
 
         return response()->json(['message' => 'Site supprimé.']);
@@ -67,6 +80,8 @@ class SiteController extends Controller
 
     public function triggerScan(Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         ScanSiteJob::dispatch($site->id)->onQueue('default');
 
         return response()->json(['message' => 'Scan déclenché.', 'site_id' => $site->id]);
@@ -74,6 +89,8 @@ class SiteController extends Controller
 
     public function syncStatus(Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         $sources = $site->knowledgeSources()->with(['documents' => function ($q) {
             $q->select('id', 'knowledge_source_id', 'status');
         }])->get();
@@ -91,8 +108,18 @@ class SiteController extends Controller
 
     public function triggerSync(Site $site): JsonResponse
     {
+        $this->authorizeSite($site);
+
         ScanSiteJob::dispatch($site->id)->onQueue('default');
 
         return response()->json(['message' => 'Synchronisation déclenchée.']);
+    }
+
+    private function authorizeSite(Site $site): void
+    {
+        $bot = $site->bot;
+        if ($bot && $bot->user_id !== null && $bot->user_id !== auth()->id()) {
+            abort(403, 'Accès non autorisé.');
+        }
     }
 }

@@ -8,6 +8,7 @@ use App\Domains\Lead\Models\Lead;
 use App\Domains\Rule\Models\Rule;
 use App\Domains\Intent\Models\Intent;
 use App\Domains\Site\Models\Site;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ class Bot extends Model
     use HasFactory, HasUuids, SoftDeletes;
 
     protected $fillable = [
+        'user_id',
         'name',
         'slug',
         'description',
@@ -32,6 +34,11 @@ class Bot extends Model
         'is_active' => 'boolean',
         'settings'  => 'array',
     ];
+
+    public function owner(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function sites(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
