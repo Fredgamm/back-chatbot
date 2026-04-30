@@ -1,0 +1,93 @@
+/* Reset et variables CSS */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* Couleurs du système Material Design */
+    --error-container: #ffdad6;
+    --surface-container-low: #f2f3fd;
+    --surface-container: #ecedf7;
+    --secondary-container: #6063ee;
+    --on-tertiary-fixed-variant: #723600;
+    --inverse-surface: #2e3038;
+    --tertiary: #924700;
+    --outline-variant: #c2c6d6;
+    --on-secondary-fixed-variant: #2f2ebe;
+    --surface: #f9f9ff;
+    --primary-container: #2170e4;
+    --surface-dim: #d8d9e3;
+    --surface-container-lowest: #ffffff;
+    --on-surface-variant: #424754;
+    --primary-fixed: #d8e2ff;
+    --on-secondary-fixed: #07006c;
+    --surface-bright: #f9f9ff;
+    --inverse-primary: #adc6ff;
+    --surface-container-highest: #e1e2ec;
+    --on-tertiary: #ffffff;
+    --outline: #727785;
+    --inverse-on-surface: #eff0fa;
+    --on-background: #191b23;
+    --on-surface: #191b23;
+    --secondary-fixed-dim: #c0c1ff;
+    --primary-fixed-dim: #adc6ff;
+    --surface-container-high: #e6e7f2;
+    --tertiary-fixed-dim: #ffb786;
+    --tertiary-container: #b75b00;
+    --on-primary-fixed: #001a42;
+    --on-tertiary-container: #fffbff;
+    --secondary-fixed: #e1e0ff;
+    --surface-variant: #e1e2ec;
+    --secondary: #4648d4;
+    --on-secondary: #ffffff;
+    --error: #ba1a1a;
+    --tertiary-fixed: #ffdcc6;
+    --on-secondary-container: #fffbff;
+    --on-primary-container: #fefcff;
+    --background: #f9f9ff;
+    --surface-tint: #005ac2;
+    --on-primary: #ffffff;
+    --on-error-container: #93000a;
+    --on-primary-fixed-variant: #004395;
+    --on-error: #ffffff;
+    --primary: #0058be;
+    --on-tertiary-fixed: #311400;
+
+    /* Espacements */
+    --margin: 32px;
+    --xs: 4px;
+    --gutter: 24px;
+    --unit: 4px;
+    --lg: 24px;
+    --2xl: 48px;
+    --sm: 8px;
+    --md: 16px;
+    --xl: 32px;
+
+    /* Typographie */
+    --font-inter: 'Inter', sans-serif;
+
+    /* Ombres */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+}
+
+
+body {
+    font-family: var(--font-inter);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    background-color: var(--background);
+    color: var(--on-background);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Layout principal */
+.app-container {
+    min-height: 100vh;
+}
+

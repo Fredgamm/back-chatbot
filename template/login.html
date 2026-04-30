@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot AI - Login</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #0058be;
+      --secondary: #4648d4;
+      --background: #f9f9ff;
+      --surface-container-low: #f2f3fd;
+      --outline-variant: #c2c6d6;
+      --on-background: #191b23;
+      --on-surface-variant: #424754;
+      --font-inter: 'Inter', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-inter);
+      background:
+        radial-gradient(circle at top left, rgba(0, 88, 190, 0.18), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(70, 72, 212, 0.16), transparent 35%),
+        var(--background);
+      color: var(--on-background);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-wrapper {
+      width: 100%;
+      max-width: 1080px;
+      min-height: 640px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      border-radius: 28px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.12);
+    }
+
+    .login-visual {
+      padding: 48px;
+      background: linear-gradient(135deg, #0f172a, #0058be);
+      color: white;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .login-visual::after {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      right: -140px;
+      bottom: -140px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: white;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand h1 {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #adc6ff;
+      letter-spacing: 0.08em;
+    }
+
+    .visual-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .visual-content h2 {
+      font-size: 42px;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      margin-bottom: 18px;
+    }
+
+    .visual-content p {
+      max-width: 430px;
+      color: #dbeafe;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .status-box {
+      margin-top: 34px;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: 360px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 8px rgba(16,185,129,0.14);
+    }
+
+    .status-box strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .status-box small {
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .login-form-section {
+      padding: 56px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .form-header {
+      margin-bottom: 32px;
+    }
+
+    .form-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #0f172a;
+    }
+
+    .form-header p {
+      margin-top: 8px;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+
+    .input-box {
+      position: relative;
+    }
+
+    .input-box span {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 20px;
+    }
+
+    .input-box input {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #e2e8f0;
+      background: var(--surface-container-low);
+      border-radius: 12px;
+      padding: 0 14px 0 46px;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    .input-box input:focus {
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(0, 88, 190, 0.12);
+    }
+
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0 24px;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .form-options a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .login-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s ease;
+    }
+
+    .login-btn:hover {
+      background: #004a9e;
+      transform: translateY(-1px);
+    }
+
+    .signup-text {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .signup-text a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    @media (max-width: 860px) {
+      .login-wrapper {
+        grid-template-columns: 1fr;
+      }
+
+      .login-visual {
+        min-height: 300px;
+      }
+
+      .visual-content h2 {
+        font-size: 32px;
+      }
+    }
+
+    @media (max-width: 768px) {
+
+  /* Supprime la partie gauche */
+  .login-visual {
+    display: none;
+  }
+
+  /* Layout en 1 colonne */
+  .login-wrapper {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+  }
+
+  /* Centre le contenu */
+  body {
+    padding: 0;
+  }
+
+  .login-form-section {
+    padding: 32px 20px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* Ajoute le logo en haut du formulaire */
+  .login-form-section::before {
+    content: "";
+    display: block;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 20px;
+    background: var(--primary);
+    border-radius: 16px;
+    mask: url('https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/smart_toy/default/24px.svg') center/60% no-repeat;
+    -webkit-mask: url('https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/smart_toy/default/24px.svg') center/60% no-repeat;
+  }
+
+  /* Form largeur mobile clean */
+  form {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .form-header {
+    text-align: center;
+  }
+
+  .form-header h2 {
+    font-size: 26px;
+  }
+
+  .form-header p {
+    font-size: 13px;
+  }
+
+}
+  </style>
+</head>
+
+<body>
+  <div class="login-wrapper">
+
+    <section class="login-visual">
+      <div class="brand">
+        <div class="logo-icon">
+          <span class="material-symbols-outlined">smart_toy</span>
+        </div>
+        <div>
+          <h1>Bot AI</h1>
+          <span>Enterprise Tier</span>
+        </div>
+      </div>
+
+      <div class="visual-content">
+        <h2>Manage your AI bots with confidence.</h2>
+        <p>
+          Access your management console, monitor live sessions,
+          track analytics and control your AI assistant ecosystem.
+        </p>
+
+        <div class="status-box">
+          <div>
+            <strong>Bienvenue</strong>
+            <small>Tous les serveurs sont opérationnels</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-form-section">
+      <div class="form-header">
+        <h2>Welcome back</h2>
+        <p>Sign in to continue to your dashboard.</p>
+      </div>
+
+      <form>
+        <div class="form-group">
+          <label>Email address</label>
+          <div class="input-box">
+            <span class="material-symbols-outlined">mail</span>
+            <input type="email" placeholder="admin@botintel.ai" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-box">
+            <span class="material-symbols-outlined">lock</span>
+            <input type="password" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="remember">
+            <input type="checkbox">
+            Remember me
+          </label>
+          <a href="#">Forgot password?</a>
+        </div>
+
+        <button class="login-btn" type="submit">
+          Login to Dashboard
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+
+        <p class="signup-text">
+          Don’t have an account? <a href="#">Request access</a>
+        </p>
+      </form>
+    </section>
+
+  </div>
+</body>
+</html>
